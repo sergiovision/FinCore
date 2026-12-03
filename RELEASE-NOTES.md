@@ -1,5 +1,23 @@
 # Release notes
 
+## Unreleased — security refresh (2026-12-03)
+
+- Dependabot: 74 open alerts, all in `FinCore/ClientApp/package-lock.json`. `npm audit`: 45 (2 critical, 19 high) →
+  23 (**0 critical**, 10 high; counted with devDependencies). What remains needs a major upgrade of Angular / CoreUI / DevExtreme / webpack-dev-server
+  (see `SECURITY-NOTES.md`).
+- New in-major `overrides`: `tar` ^8.1.0, `serialize-javascript` ^7.1.4, `uuid@8` ^11.1.1 (sockjs), `websocket-driver`
+  ^0.8.3, `webpack` ~5.111.1 (5.112+ moved internals that build-angular 14 requires), `terser` ^5.51.4, `@babel/core` ^7.29.6, `@babel/runtime` ^7.29.17, `ajv@8` ^8.20.0,
+  `node-forge` ^1.4.4, `follow-redirects` ^1.16.3, `body-parser` ^1.20.9, `http-proxy-middleware@2` ^2.0.12,
+  `postcss-selector-parser@6` ^6.1.5, `cross-spawn@7` ^7.1.2, `ws@8` ^8.23.1; plus `npm audit fix` (engine.io,
+  socket.io-adapter). Supersedes Dependabot PR #15 (node-forge 1.4.3). PR #12 (`@angular/common` 14 → 20) is a major
+  framework upgrade and is not merged.
+- Libraries (no major bumps): bootstrap 5.3.9, core-js 3.51.0, jquery 3.8.0, sass 1.108.2, tslib 2.9.1, karma 6.4.4.
+- Node: `engines` / `.nvmrc` 18 → 24 (the patched `tar`, `serialize-javascript` and `sass` need Node >= 22; Docker
+  already builds on `node:24-alpine`).
+- .NET (patch/minor only): Microsoft.AspNetCore.* / Microsoft.Extensions.Configuration / Microsoft.Data.Sqlite 10.0.15,
+  log4net 3.6.0, Quartz 3.22.12, NHibernate 5.7.1, NHibernate.Extensions.Sqlite 10.0.6, Microsoft.NET.Test.Sdk 17.14.2,
+  xunit.runner.visualstudio 3.1.5. `dotnet list package --vulnerable --include-transitive` → no vulnerable packages.
+
 ## 0.9.21 (2026-10-31)
 
 - Security: `fast-uri` 3.1.8 → 3.1.9 in the client lockfile (GHSA-w74x-v6f9-j3xg, GHSA-wjr9-j795-jxcr,

@@ -1,12 +1,44 @@
 # Security notes
 
-Status of the GitHub Dependabot / `npm audit` alerts for this legacy FinCore code base (checked 2026-10-15).
+Status of the GitHub Dependabot / `npm audit` alerts for this legacy FinCore code base (checked 2026-10-15, refreshed 2026-12-03).
 
 This repository is kept as a demo: the frontend stays on **Angular 14 / CoreUI 2 / DevExtreme 23.2**.
 Active development continues in the new FinCore product, which is on Angular 21. **The real fix for every
 Angular alert below is that upgrade**; on 14.x the advisories list no patched version.
 
-## Fixed in this refresh
+## Refresh 2026-12-03
+
+Dependabot showed 74 open alerts (all npm, `FinCore/ClientApp/package-lock.json`), plus open Dependabot PRs #15
+(node-forge 1.4.3) and #12 (`@angular/common` 14 → 20). `npm audit`: 45 (2 critical, 19 high, 23 moderate, 1 low) →
+**23 (0 critical, 10 high, 13 moderate), counted with devDependencies; the extra two are `@angular/cli` 14 / `pacote`**.
+
+| Package | Installed now | Alert(s) closed |
+|---|---|---|
+| tar | 7.5.22 → 8.1.0 (override) | 8 high (Dependabot #115, #117–#122) |
+| node-forge | 1.4.0 → 1.4.4 (override) | 22 alerts incl. 6 high; supersedes PR #15 |
+| follow-redirects | 1.16.1 → 1.16.3 | high |
+| body-parser | 1.20.8 → 1.20.9 | high |
+| serialize-javascript | 6.0.2 → 7.1.4 (override; needs Node ≥ 20) | high, medium, low |
+| http-proxy-middleware | 2.0.10 → 2.0.12 | medium |
+| postcss-selector-parser@6 | 6.1.4 → 6.1.6 | medium |
+| uuid (sockjs) | 8.3.2 → 11.1.1 (override; CJS `v4()` API unchanged) | medium |
+| ajv@8 | 8.11.0 → 8.20.0 | medium |
+| webpack | 5.76.1 → 5.111.1 (override of the version pinned by build-angular 14; 5.112+ removes `lib/dependencies/AMDDefineDependency` etc. used by build-angular 14) | medium, low ×2 |
+| @babel/core, @babel/runtime | 7.18.x → 7.29.17 | low, medium |
+| terser | 5.14.2 → 5.51.4 | npm audit moderate |
+| cross-spawn, websocket-driver, ws, engine.io, socket.io-adapter | latest in same major | npm audit critical ×2 / high |
+
+Node baseline moved to 24 (`engines`, `.nvmrc`) because `tar` 8 needs Node ≥ 22.
+
+Still open (need a major upgrade; see the tables below for dismiss reasons):
+- Angular 14 packages and `@coreui/angular` 2.14.1 — the patched CoreUI 2.21.0 requires Angular ^21.2.
+  **Do not merge PR #12**: it bumps only `@angular/common` to 20 and breaks the Angular 14 peer set.
+- `devextreme` / `devextreme-angular` 23.2.15 (last 23.2) and `showdown` (pulled in by DevExtreme, no patched release).
+- `webpack-dev-server` 4.11 / `webpack-dev-middleware` 5 / `esbuild` 0.15 — dev server (`ng serve`) only; fixes need
+  build-angular ≥ 17.
+- `ngx-monaco-editor` 12 — no patched release.
+
+## Fixed in the 2026-10-15 refresh
 
 | Area | Change | Alerts closed |
 |---|---|---|
@@ -54,25 +86,24 @@ in major versions that require Angular ≥ 15 or Node ≥ 20.
 
 | Package | Advisory | Why it remains | Exposure |
 |---|---|---|---|
-| serialize-javascript ≤ 7.0.2 (via copy/terser webpack plugins) | [GHSA-5c6j-r48x-rmvq](https://github.com/advisories/GHSA-5c6j-r48x-rmvq) RCE via RegExp.flags / Date.toISOString | Fix is 7.1.x, which requires Node ≥ 20 | Build time only, serializes our own build config |
 | webpack-dev-middleware 5.3.4 | [GHSA-g84c-rxfj-3j2c](https://github.com/advisories/GHSA-g84c-rxfj-3j2c) path traversal via non-slash-terminated publicPath | Fixed only in 7.4.5 (webpack-dev-server 5) | `ng serve` on localhost only |
-| webpack-dev-server 4.11, http-proxy-middleware, selfsigned / node-forge ≤ 1.4.0 | dev-server advisories; [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv) node-forge signature verification | No patched node-forge release; webpack-dev-server 5 needs Angular ≥ 17 | `ng serve` on localhost only |
+| webpack-dev-server 4.11, sockjs | dev-server advisories (node-forge, http-proxy-middleware and websocket-driver are patched by overrides since 2026-12-03) | webpack-dev-server 5 needs Angular ≥ 17 | `ng serve` on localhost only |
 | braces ≤ 3.0.3 → micromatch, fast-glob, globby, chokidar, sass (build-angular's), stylus-loader, copy-webpack-plugin, @typescript-eslint/* | [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) stack-exhaustion DoS with deeply nested patterns | No patched 3.x release | Glob patterns come from repo config only |
 | pacote (via @angular/cli) | [GHSA-w4pp-8pjf-rmxw](https://github.com/advisories/GHSA-w4pp-8pjf-rmxw) DoS via `addGitSha` | Fix only in CLI ≥ 21 | Only used by `ng add` / `ng update` |
 | karma 6 | flagged through its dependencies | Test runner, no spec files remain | Not run in CI |
 
 Overrides applied in `FinCore/ClientApp/package.json` (each one checked with `npm run build` and `ng serve`):
-`tar ^7.5.22` (was critical), `piscina ^4.9.4` (was critical), `postcss ^8.5.30`, `minimatch@5 ^5.1.9`,
+`tar ^7.5.22` (was critical; raised to ^8.1.0 on 2026-12-03), `piscina ^4.9.4` (was critical), `postcss ^8.5.30`, `minimatch@5 ^5.1.9`,
 `webpack-dev-middleware@5 ^5.3.4`, `tmp ^0.2.7`. The `ngx-monaco-editor` override only relaxes its Angular 12 peer
 range to the installed Angular 14 (no `--legacy-peer-deps` needed). The `tar` 7 override affects only the CLI's
 package-install code path (`ng add`/`ng update`), not `ng build`/`ng serve`.
 
 ## Backend (.NET)
 
-Backend target is **net10.0** (all Microsoft.AspNetCore.* / Microsoft.Extensions.* / Microsoft.Data.Sqlite packages 10.0.13).
+Backend target is **net10.0** (all Microsoft.AspNetCore.* / Microsoft.Extensions.* / Microsoft.Data.Sqlite packages 10.0.15).
 
 `dotnet list FinCore.sln package --vulnerable --include-transitive --source https://api.nuget.org/v3/index.json`
-→ **no vulnerable packages** in FinCore, BusinessLogic, BusinessObjects and UnitTests (2026-10-15).
+→ **no vulnerable packages** in FinCore, BusinessLogic, BusinessObjects and UnitTests (2026-10-15, re-checked 2026-12-03).
 
 Two transitive packages pulled in by `MySql.Data` 8.4.0 were flagged after the retarget and are pinned directly
 in `BusinessLogic/BusinessLogic.csproj` (same major):

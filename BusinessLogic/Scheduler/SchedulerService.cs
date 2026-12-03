@@ -43,7 +43,8 @@ internal class SchedulerService
         var jd = jobDetail.Result;
         if (jd == null)
             return;
-        jd.JobDataMap.PutAll(map);
+        foreach (var entry in map)
+            jd.JobDataMap[entry.Key] = entry.Value;
     }
 
     protected void FillPropertiesDefault(NameValueCollection properties)
@@ -179,7 +180,7 @@ internal class SchedulerService
         var detailc = context.JobDetail;
         if (detailc == null)
             return;
-        detailc.JobDataMap.Put("log", strMessage);
+        detailc.JobDataMap["log"] = strMessage;
     }
 
     public static void SetRunning(IJobExecutionContext context, bool value)
@@ -189,7 +190,7 @@ internal class SchedulerService
             return;
         if (detailc.JobDataMap == null)
             return;
-        detailc.JobDataMap.Put("Running", value.ToString());
+        detailc.JobDataMap["Running"] = value.ToString();
     }
 
     public static void SetJobProp(IJobExecutionContext context, string prop, object value)
@@ -200,7 +201,7 @@ internal class SchedulerService
         if (detailc.JobDataMap == null)
             return;
         var valc = value.ToString();
-        detailc.JobDataMap.Put(prop, valc);
+        detailc.JobDataMap[prop] = valc;
     }
 
     public static void SetJobCronSchedule(string group, string name, string cron)

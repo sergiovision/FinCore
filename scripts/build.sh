@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Angular client and publishes the server into ./bin
-# (same output as scripts/build.bat). Requires Node 18 and the .NET 10 SDK.
+# (same output as scripts/build.bat). Requires Node 24 (>= 22) and the .NET 10 SDK.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

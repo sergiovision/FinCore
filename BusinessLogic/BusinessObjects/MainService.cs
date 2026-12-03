@@ -45,10 +45,7 @@ public class MainService : IMainService
     {
         get
         {
-            var codeBase = Assembly.GetExecutingAssembly().CodeBase;
-            var uri = new UriBuilder(codeBase);
-            var path = Uri.UnescapeDataString(uri.Path);
-            return Path.GetDirectoryName(path);
+            return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         }
     }
 
@@ -82,7 +79,7 @@ public class MainService : IMainService
     {
         get
         {
-            var result = WindowsIdentity.GetCurrent().Name;
+            var result = OperatingSystem.IsWindows() ? WindowsIdentity.GetCurrent().Name : Environment.UserName;
             try
             {
                 result = thisGlobal.GetGlobalProp(xtradeConstants.SETTINGS_PROPERTY_RUNTERMINALUSER);
@@ -277,8 +274,7 @@ public class MainService : IMainService
 
     public void GetWalletBalanceRangeAsync(int WalletId, DateTime from, DateTime to)
     {
-        var task = new Task(() => DoWalletRangeAsync(WalletId, from, to));
-        task.Start();
+        _ = Task.Run(() => DoWalletRangeAsync(WalletId, from, to));
     }
 
 public List<Wallet> GetWalletBalanceRange(int WID, DateTime fromDate, DateTime toDate)

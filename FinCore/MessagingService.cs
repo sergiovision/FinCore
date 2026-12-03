@@ -41,7 +41,7 @@ internal class MessagingService : IMessagingService
                 if (configuration["WSProtocol"] == "wss")
                 {
                     var pass = configuration["CertificatePassword"];
-                    var context = new SslContext(SslProtocols.Tls12, new X509Certificate2("server.pfx", pass));
+                    var context = new SslContext(SslProtocols.Tls12, X509CertificateLoader.LoadPkcs12FromFile("server.pfx", pass));
                     _serv = new SMessagingServer(context, IPAddress.Any, Port);
                 }
                 else

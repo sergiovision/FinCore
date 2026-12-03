@@ -110,7 +110,6 @@ public class WalletsRepository : BaseRepository<DBAccount>
                     if (DataService.toDTO(acc, ref account))
                     {
                         DBAccountstate accState = null;
-                        IQueryable<DBAccountstate> accResults = null;
                         if (forDate.Equals(DateTime.MaxValue))
                             accState = Session.Query<DBAccountstate>()
                                 .Where(x => x.Account.Id == acc.Id)

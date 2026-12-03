@@ -106,7 +106,7 @@ public class ProcessImpersonation
                     var sa = new SECURITY_ATTRIBUTES();
                     sa.nLength = Marshal.SizeOf(sa);
 
-                    if (Environment.UserInteractive && Debugger.IsAttached)
+                    if (OperatingSystem.IsWindows() && Environment.UserInteractive && Debugger.IsAttached)
                     {
                         // In debug mode tokens obtained differently
                         var hToken = WindowsIdentity.GetCurrent().Token;

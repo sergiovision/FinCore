@@ -78,7 +78,7 @@ Program fits for anybody. <br>
 
 ## Requirements
 
-- Node.js 18 (see `FinCore/ClientApp/.nvmrc`; Angular 14 does not run on Node 20+)
+- Node.js 24 (see `FinCore/ClientApp/.nvmrc`; same as the Docker build stage. The security overrides for `tar` 8, `serialize-javascript` 7.1 and `sass` 1.108 need Node >= 22; Angular CLI 14 only warns about the unsupported Node version)
 - .NET 10 SDK (pinned in `global.json`)
 - Docker (optional, for the quick start below)
 - Optional: Metatrader 5 terminal, MySQL Server 5+, .NET Framework 4.8 (for the dlls used inside Metatrader 5)
@@ -87,7 +87,7 @@ Program fits for anybody. <br>
 
 | Component | Version |
 |---|---|
-| .NET (FinCore, BusinessLogic, BusinessObjects) | net10.0, ASP.NET Core / Microsoft.Extensions / Microsoft.Data.Sqlite 10.0.13 |
+| .NET (FinCore, BusinessLogic, BusinessObjects) | net10.0, ASP.NET Core / Microsoft.Extensions / Microsoft.Data.Sqlite 10.0.15 |
 | NHibernate / FluentNHibernate | 5.7.0 / 3.5.0 |
 | log4net | 3.5.0 |
 | Autofac / Quartz / MySql.Data | 8.4.0 / 3.22.6 / 8.4.0 |
@@ -129,7 +129,7 @@ All helper scripts live in [`/scripts`](/scripts) and can be run from any folder
 2. Build the client app:
    ```
    cd FinCore/ClientApp
-   nvm use            # Node 18
+   nvm use            # Node 24 (>= 22 required by tar 8 / sass 1.108)
    npm ci
    npm run lint
    npm run build
