@@ -38,7 +38,7 @@
     <PackageReference Include="Quartz" Version="3.22.12" />
     <PackageReference Include="Topshelf" Version="4.3.0" />
     <PackageReference Include="TopShelf.ServiceInstaller" Version="4.3.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
     <PackageReference Include="NetCoreServer" Version="8.0.7" />
     <PackageReference Include="Antlr3.Runtime" Version="3.5.1" />
   </ItemGroup>
