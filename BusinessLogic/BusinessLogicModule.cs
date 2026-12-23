@@ -2,6 +2,7 @@
 using BusinessLogic.BusinessObjects;
 using BusinessLogic.Repo;
 using BusinessLogic.Scheduler;
+using BusinessLogic.Services.FincorePy;
 using BusinessObjects;
 using BusinessObjects.BusinessObjects;
 
@@ -19,5 +20,6 @@ public class BusinessLogicModule : Module
         builder.RegisterType<RatesService>().AsSelf().SingleInstance();
         builder.RegisterType<ServerSignalsHandler>().As<ISignalHandler>().SingleInstance();
         builder.RegisterType<ProcessImpersonation>().AsSelf().SingleInstance();
+        builder.RegisterType<FincorePyProxy>().As<IFincorePyProxy>().SingleInstance();
     }
 }

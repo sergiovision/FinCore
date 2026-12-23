@@ -1,0 +1,747 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Forecast workspace — trading-terminal layout: command bar + chart + side panel.
+// Colours come from CoreUI theme variables so the page follows light/dark mode;
+// the fallbacks are the dark palette used by the chart itself.
+// ─────────────────────────────────────────────────────────────────────────────
+
+& {
+  display: block;
+}
+
+.forecast-workspace {
+  --fc-bg: var(--cui-body-bg, #0f172a);
+  --fc-surface: var(--cui-tertiary-bg, #16213e);
+  --fc-surface-2: var(--cui-secondary-bg, #1e293b);
+  --fc-border: var(--cui-border-color, #1f2937);
+  --fc-text: var(--cui-body-color, #cbd5e1);
+  --fc-muted: var(--cui-secondary-color, #64748b);
+  --fc-accent: var(--cui-primary, #0d6efd);
+  --fc-accent-soft: rgba(13, 110, 253, 0.14);
+  --fc-up: #22c55e;
+  --fc-down: #ef4444;
+  --fc-warn: #facc15;
+  --fc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  background: var(--fc-bg);
+  color: var(--fc-text);
+  overflow: hidden;
+
+  &.anchor-mode .chart-area {
+    cursor: crosshair;
+  }
+}
+
+// ── Command bar ──
+// Always two rows: instrument/timeframe/quote on top, tools + Analysis below,
+// so the layout never depends on whether everything happens to fit one line.
+.command-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--fc-border);
+  background: var(--fc-surface);
+  flex-shrink: 0;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-width: 0;
+
+  > .tool-group:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  > .panel-toggle:first-of-type { margin-left: auto; }
+}
+
+// Symbol picker
+.symbol-picker {
+  position: relative;
+  min-width: 190px;
+}
+
+.symbol-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px 0 28px;
+  border: 1px solid var(--fc-border);
+  border-radius: 6px;
+  background: var(--fc-bg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  .icon {
+    position: absolute;
+    left: 8px;
+    width: 14px;
+    height: 14px;
+    color: var(--fc-muted);
+    pointer-events: none;
+  }
+}
+
+.symbol-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fc-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+
+  &::placeholder {
+    color: var(--fc-muted);
+    font-weight: 400;
+  }
+}
+
+.symbol-current {
+  position: absolute;
+  left: 28px;
+  right: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--fc-text);
+  cursor: text;
+  pointer-events: none;
+}
+
+// Written out (not `.symbol-picker.open &`): these styles are nested under the
+// component element in src/scss/_forecast.scss, where a trailing `&` would misplace it.
+.symbol-picker.open .symbol-field {
+  border-color: var(--fc-accent);
+  box-shadow: 0 0 0 3px var(--fc-accent-soft);
+}
+
+.symbol-picker.open .symbol-current { display: none; }
+
+.symbol-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1050;
+  width: 340px;
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--fc-border);
+  border-radius: 8px;
+  background: var(--fc-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  padding: 4px 0;
+}
+
+.dropdown-section {
+  padding: 6px 12px 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--fc-muted);
+}
+
+.dropdown-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--fc-text);
+
+  .row-name {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    min-width: 70px;
+  }
+
+  .row-desc {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fc-muted);
+    font-size: 11.5px;
+  }
+
+  .row-group {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.15);
+    color: var(--fc-muted);
+    white-space: nowrap;
+  }
+
+  &.active,
+  &:hover {
+    background: var(--fc-accent-soft);
+    .row-name { color: var(--fc-accent); }
+  }
+
+  &.selected .row-name::after {
+    content: ' ✓';
+    color: var(--fc-up);
+  }
+}
+
+// Segmented timeframe control
+.segmented {
+  display: inline-flex;
+  align-items: stretch;
+  height: 30px;
+  border: 1px solid var(--fc-border);
+  border-radius: 6px;
+  background: var(--fc-bg);
+  overflow: hidden;
+}
+
+.seg-btn,
+.seg-select {
+  border: 0;
+  background: transparent;
+  color: var(--fc-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 9px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  & + & { border-left: 1px solid var(--fc-border); }
+
+  &:hover:not(:disabled) {
+    color: var(--fc-text);
+    background: rgba(128, 128, 128, 0.12);
+  }
+
+  &.active {
+    color: #fff;
+    background: var(--fc-accent);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.seg-select {
+  width: 44px;
+  padding: 0 4px;
+  text-align: center;
+  appearance: auto;
+  option { background: var(--fc-surface); color: var(--fc-text); }
+}
+
+// Live quote
+.quote {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  font-family: var(--fc-mono);
+  white-space: nowrap;
+
+  .quote-price {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: var(--fc-text);
+  }
+
+  .quote-change {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fc-muted);
+    small { font-size: 11px; opacity: 0.85; }
+  }
+
+  .quote-ba {
+    font-size: 11px;
+    color: var(--fc-muted);
+    .sep { opacity: 0.5; margin: 0 2px; }
+  }
+
+  &.up .quote-change { color: var(--fc-up); }
+  &.down .quote-change { color: var(--fc-down); }
+}
+
+// Tool groups
+.tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--fc-border);
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--fc-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fc-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    &.spin { animation: spin 0.9s linear infinite; }
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--fc-text);
+    background: rgba(128, 128, 128, 0.12);
+  }
+
+  &.active {
+    color: var(--fc-accent);
+    border-color: rgba(13, 110, 253, 0.55);
+    background: var(--fc-accent-soft);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  // Fibo: italic 'f' glyph, magenta (MQL clrMagenta) when active.
+  &.fibo-btn {
+    width: 30px;
+    padding: 0;
+    i { font-family: Georgia, 'Times New Roman', serif; font-size: 16px; font-style: italic; font-weight: 700; }
+    &.active { color: #ff00ff; border-color: rgba(255, 0, 255, 0.55); background: rgba(255, 0, 255, 0.1); }
+  }
+
+  &.icon-btn {
+    width: 30px;
+    padding: 0;
+  }
+}
+
+.tool-select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--fc-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fc-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 120px;
+
+  option { background: var(--fc-surface); color: var(--fc-text); }
+  &:disabled { opacity: 0.4; cursor: default; }
+}
+
+.panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--fc-accent);
+  border-radius: 6px;
+  background: var(--fc-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.12s ease;
+
+  svg { width: 15px; height: 15px; }
+
+  &:hover:not(:disabled) { filter: brightness(1.1); }
+  &.active { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); }
+  &:disabled { opacity: 0.45; cursor: default; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// "New order" sits left of "Analysis": Aqua green instead of the accent blue.
+.order-toggle {
+  border-color: #1e8735;
+  background: linear-gradient(to bottom, #54d85e 0%, #34c759 46%, #28a745 50%, #1e8735 100%);
+  text-shadow: 0 -1px 1px rgba(0, 50, 15, 0.6);
+}
+
+// Order sidebar: the Analysis panel's column, holding the edit / create order view.
+.order-sidebar {
+  flex-shrink: 0;
+  width: 380px;
+  max-width: calc(100% - 320px);
+  height: 100%;
+}
+
+// ── Workspace ──
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chart-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--fc-bg);
+}
+
+// OHLC legend (top-left, above the canvas but transparent to pointer events)
+.chart-legend {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 5;
+  pointer-events: none;
+  font-family: var(--fc-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fc-text);
+  text-shadow: 0 0 6px var(--fc-bg);
+
+  .legend-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: inherit;
+  }
+
+  .legend-symbol {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+
+  .legend-tf {
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--fc-accent-soft);
+    color: var(--fc-accent);
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  .legend-time {
+    color: var(--fc-muted);
+  }
+
+  .legend-ohlc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+
+    i {
+      font-style: normal;
+      color: var(--fc-muted);
+      margin-right: 3px;
+    }
+
+    &.up { span:not(.legend-chg) { color: var(--fc-text); } .legend-chg { color: var(--fc-up); } }
+    &.down .legend-chg { color: var(--fc-down); }
+  }
+
+  .legend-series {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 2px;
+    pointer-events: auto;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--fc-muted);
+
+    i {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+  }
+
+  .legend-clear {
+    border: 0;
+    background: transparent;
+    color: var(--fc-muted);
+    font-size: 10.5px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    &:hover { color: var(--fc-down); }
+  }
+}
+
+.chart-hint {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: rgba(250, 204, 21, 0.15);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: var(--fc-warn);
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.chart-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--fc-muted);
+  background: var(--fc-bg);
+
+  &.overlay {
+    background: color-mix(in srgb, var(--fc-bg) 55%, transparent);
+    backdrop-filter: blur(1px);
+  }
+
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--fc-border);
+    border-top-color: var(--fc-accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+}
+
+.chart-error {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 80%;
+  padding: 6px 12px;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--fc-down);
+  font-size: 12px;
+
+  .tool-btn { height: 24px; color: var(--fc-down); border-color: rgba(239, 68, 68, 0.5); }
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fc-bg);
+
+  .empty-card {
+    max-width: 420px;
+    padding: 28px 32px;
+    border: 1px dashed var(--fc-border);
+    border-radius: 12px;
+    text-align: center;
+    color: var(--fc-muted);
+
+    svg { width: 48px; height: 48px; margin-bottom: 8px; opacity: 0.6; }
+    h5 { color: var(--fc-text); font-weight: 700; margin-bottom: 6px; }
+    p { font-size: 12.5px; margin-bottom: 14px; }
+  }
+
+  .empty-recent {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+}
+
+// Bottom status strip
+.status-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 3px 10px;
+  border-top: 1px solid var(--fc-border);
+  background: color-mix(in srgb, var(--fc-surface) 88%, transparent);
+  font-size: 11px;
+  color: var(--fc-muted);
+  white-space: nowrap;
+  pointer-events: none;
+
+  b { color: var(--fc-text); font-weight: 600; }
+  .muted { opacity: 0.7; }
+  .grow { flex: 1; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 7px;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.15);
+    color: var(--fc-text);
+    pointer-events: auto;
+
+    &.anchor {
+      background: rgba(250, 204, 21, 0.15);
+      color: var(--fc-warn);
+    }
+
+    button {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 0 0 2px;
+      cursor: pointer;
+      opacity: 0.8;
+      &:hover { opacity: 1; }
+    }
+  }
+}
+
+// ── Responsive ──
+@media (max-width: 1200px) {
+  .quote .quote-ba { display: none; }
+}
+
+@media (max-width: 900px) {
+  .bar-row { gap: 6px; }
+  .chart-legend .legend-ohlc { font-size: 10.5px; }
+}
+
+@media (max-width: 767.98px) {
+  .forecast-workspace {
+    min-height: 360px;
+    position: relative;
+  }
+
+  .command-bar {
+    padding: 4px 6px;
+    gap: 4px;
+
+    .bar-row { gap: 4px; }
+
+    .symbol-picker {
+      min-width: 120px;
+      flex: 1 1 auto;
+    }
+
+    .symbol-dropdown {
+      width: calc(100vw - 20px);
+      max-width: 320px;
+    }
+
+    .tool-select {
+      max-width: 90px;
+      font-size: 11px;
+    }
+
+    .tool-group {
+      padding-left: 4px;
+      gap: 2px;
+    }
+
+    .tool-btn {
+      height: 32px;
+      padding: 0 6px;
+      font-size: 11px;
+
+      &.icon-btn {
+        width: 32px;
+      }
+    }
+
+    .panel-toggle {
+      height: 32px;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+  }
+
+  .workspace {
+    position: relative;
+
+    app-forecast-panel,
+    .order-sidebar {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      width: 100%;
+      max-width: none;
+    }
+
+    // A collapsed panel keeps its (transparent) full-size host: without this it covers the chart and
+    // swallows taps, so the ✎ button of an order line never opens the order sidebar.
+    app-forecast-panel:not(.open) {
+      display: none;
+    }
+  }
+
+  .chart-legend {
+    top: 4px;
+    left: 6px;
+    font-size: 10px;
+
+    .legend-symbol {
+      font-size: 12px;
+    }
+  }
+
+  .status-strip {
+    font-size: 10px;
+    gap: 8px;
+    padding: 2px 6px;
+    overflow-x: auto;
+  }
+}
+

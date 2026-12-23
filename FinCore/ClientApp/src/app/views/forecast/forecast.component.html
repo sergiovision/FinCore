@@ -1,0 +1,222 @@
+<div class="forecast-workspace" [style.height]="containerHeight" [class.anchor-mode]="anchorMode">
+
+  <!-- ───────── Command bar ───────── -->
+  <div class="command-bar">
+
+    <!-- Row 1: instrument, timeframe, last price -->
+    <div class="bar-row">
+
+      <!-- Symbol picker -->
+      <div class="symbol-picker" [class.open]="searchOpen">
+        <div class="symbol-field">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input #symbolInput type="text" class="symbol-input"
+            [placeholder]="symbol || 'Symbol…'"
+            [(ngModel)]="symbolSearch"
+            (input)="searchInstruments()"
+            (focus)="onSearchFocus()"
+            (blur)="onSearchBlur()"
+            (keydown)="onSearchKeydown($event)"
+            autocomplete="off" spellcheck="false" />
+          <span *ngIf="symbol && !symbolSearch" class="symbol-current" (click)="focusSearch()">{{ symbol }}</span>
+        </div>
+
+        <div *ngIf="searchOpen && (instruments.length || (!symbolSearch && recentSymbols.length))"
+             class="symbol-dropdown" (mousedown)="$event.preventDefault()">
+          <ng-container *ngIf="!symbolSearch && recentSymbols.length">
+            <div class="dropdown-section">Recent</div>
+            <div *ngFor="let s of recentSymbols" class="dropdown-row" [class.selected]="s === symbol" (click)="selectSymbol(s)">
+              <span class="row-name">{{ s }}</span>
+            </div>
+          </ng-container>
+          <div *ngFor="let inst of instruments; let i = index" class="dropdown-row"
+            [class.active]="i === activeInstrument"
+            [class.selected]="inst.name === symbol"
+            (mouseenter)="activeInstrument = i"
+            (click)="selectSymbol(inst.name)">
+            <span class="row-name">{{ inst.name }}</span>
+            <span class="row-desc">{{ inst.description }}</span>
+            <span *ngIf="inst.group" class="row-group">{{ inst.group }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeframes -->
+      <div class="segmented" role="group" aria-label="Timeframe">
+        <button *ngFor="let tf of primaryTimeframes" type="button" class="seg-btn" [class.active]="tf === timeframe"
+          (click)="onTimeframeChange(tf)" [disabled]="!symbol">{{ tf }}</button>
+        <select *ngIf="otherTimeframes.length" class="seg-select"
+          [ngModel]="primaryTimeframes.includes(timeframe) ? '' : timeframe"
+          (ngModelChange)="onTimeframeChange($event)" [disabled]="!symbol" title="Other timeframes">
+          <option value="" disabled>…</option>
+          <option *ngFor="let tf of otherTimeframes" [value]="tf">{{ tf }}</option>
+        </select>
+      </div>
+
+      <!-- Last price -->
+      <div class="quote" [class.up]="(legendBar?.change ?? 0) > 0" [class.down]="(legendBar?.change ?? 0) < 0">
+        <ng-container *ngIf="symbol && lastPrice !== null">
+          <span class="quote-price">{{ lastPrice | number:priceFormat }}</span>
+          <span *ngIf="legendBar" class="quote-change">
+            {{ legendBar.change > 0 ? '+' : '' }}{{ legendBar.change | number:priceFormat }}
+            <small>({{ legendBar.changePct > 0 ? '+' : '' }}{{ legendBar.changePct | number:'1.2-2' }}%)</small>
+          </span>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- Row 2: view controls, analysis panel toggle -->
+    <div class="bar-row">
+      <div class="tool-group">
+        <button type="button" class="tool-btn" [class.active]="showVolume" (click)="toggleVolume()"
+          [disabled]="!symbol" title="Volume histogram">Vol</button>
+      </div>
+
+      <div class="tool-group">
+        <button type="button" class="tool-btn icon-btn" [class.active]="anchorMode" (click)="toggleAnchorMode()"
+          [disabled]="!symbol" title="Set forecast anchor: click a bar (or Alt+click anytime). Esc cancels.">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button type="button" class="tool-btn icon-btn" (click)="resetView()" [disabled]="!bars.length"
+          title="Reset view: latest bars, auto price scale">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 4h6M4 4v6M20 20h-6M20 20v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M4 4l6 6M20 20l-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button type="button" class="tool-btn icon-btn" (click)="fitAll()" [disabled]="!bars.length"
+          title="Fit all loaded bars">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button type="button" class="tool-btn icon-btn" (click)="scrollToLatest()" [disabled]="!bars.length"
+          title="Jump to latest bar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 6l7 6-7 6M13 6l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="tool-btn icon-btn" (click)="reload()" [disabled]="!symbol || isLoading"
+          title="Reload history">
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class.spin]="isLoading">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" class="panel-toggle" [class.active]="showForecastPanel"
+        (click)="toggleForecastPanel()" [disabled]="!symbol">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 17l5-6 4 3 5-8 4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Analysis</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ───────── Workspace ───────── -->
+  <div class="workspace">
+    <div class="chart-area">
+      <app-ohlc-chart
+        [data]="bars"
+        [dataKey]="dataKey"
+        [overlays]="overlays"
+        [anchorTime]="anchorTime"
+        [anchorMode]="anchorMode"
+        [showVolume]="showVolume"
+        [watermark]="watermark"
+        (anchorClick)="onAnchorClick($event)"
+        (hoverChange)="onHover($event)"
+        (needMoreLeft)="onNeedMoreLeft()">
+      </app-ohlc-chart>
+
+      <!-- OHLC legend -->
+      <div *ngIf="symbol && legendBar as bar" class="chart-legend">
+        <div class="legend-head">
+          <span class="legend-symbol">{{ symbol }}</span>
+          <span class="legend-tf">{{ timeframe }}</span>
+          <span class="legend-time">{{ bar.time * 1000 | date:'dd MMM yyyy HH:mm' }}</span>
+        </div>
+        <div class="legend-ohlc" [class.up]="bar.close >= bar.open" [class.down]="bar.close < bar.open">
+          <span><i>O</i>{{ bar.open | number:priceFormat }}</span>
+          <span><i>H</i>{{ bar.high | number:priceFormat }}</span>
+          <span><i>L</i>{{ bar.low | number:priceFormat }}</span>
+          <span><i>C</i>{{ bar.close | number:priceFormat }}</span>
+          <span class="legend-chg">{{ bar.change > 0 ? '+' : '' }}{{ bar.changePct | number:'1.2-2' }}%</span>
+          <span *ngIf="bar.volume !== undefined"><i>Vol</i>{{ bar.volume | number:'1.0-0' }}</span>
+        </div>
+        <div *ngIf="legendItems.length" class="legend-series">
+          <span *ngFor="let it of legendItems" class="legend-item"><i [style.background]="it.color"></i>{{ it.name }}</span>
+          <button *ngIf="hasAnalysis" type="button" class="legend-clear" (click)="clearAnalysis()"
+            title="Remove forecast lines">clear</button>
+        </div>
+      </div>
+
+      <!-- Anchor hint -->
+      <div *ngIf="anchorMode" class="chart-hint">Click a bar to set the forecast anchor · Esc to cancel</div>
+
+      <!-- Loading -->
+      <div *ngIf="isLoading" class="chart-loading" [class.overlay]="bars.length">
+        <span class="spinner"></span>
+        <span>Loading {{ symbol }} · {{ timeframe }}…</span>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="loadError && !isLoading" class="chart-error">
+        <span>{{ loadError }}</span>
+        <button type="button" class="tool-btn" (click)="reload()">Retry</button>
+      </div>
+
+      <!-- Empty state -->
+      <div *ngIf="!symbol" class="chart-empty">
+        <div class="empty-card">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 17l5-6 4 3 5-8 4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h5>Pick an instrument to start</h5>
+          <p>Search a symbol in the command bar, choose a timeframe, then open <strong>Analysis</strong> to run price prediction models.</p>
+          <p *ngIf="serviceError" class="text-danger">{{ serviceError }}</p>
+          <div *ngIf="recentSymbols.length" class="empty-recent">
+            <button *ngFor="let s of recentSymbols" type="button" class="tool-btn" (click)="selectSymbol(s)">{{ s }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status strip -->
+      <div *ngIf="symbol" class="status-strip">
+        <span><b>{{ bars.length }}</b> bars</span>
+        <span *ngIf="rangeFrom && rangeTo">{{ rangeFrom | date:'dd MMM yy' }} → {{ rangeTo | date:'dd MMM yy HH:mm' }}</span>
+        <span *ngIf="!hasMoreHistory" class="muted">full history</span>
+        <span *ngIf="anchorTime" class="chip anchor">
+          anchor {{ anchorTime * 1000 | date:'dd MMM HH:mm' }}
+          <button type="button" (click)="clearAnchor()" title="Clear anchor">×</button>
+        </span>
+        <span *ngIf="serviceError" class="text-danger">{{ serviceError }}</span>
+        <span class="grow"></span>
+        <span *ngIf="lastLoadedAt" class="muted">updated {{ lastLoadedAt | date:'HH:mm:ss' }}</span>
+      </div>
+    </div>
+
+    <!-- Analysis panel: price prediction -->
+    <app-forecast-panel
+      [class.open]="showForecastPanel"
+      [open]="showForecastPanel"
+      [symbol]="symbol"
+      [timeframe]="timeframe"
+      [anchor]="anchorTime"
+      [methods]="methods"
+      [bars]="isLoading || loadError ? [] : bars"
+      [priceFormat]="priceFormat"
+      (closed)="toggleForecastPanel()"
+      (forecastResult)="onForecastResult($event)"
+      (clearRequested)="clearAnalysis()">
+    </app-forecast-panel>
+  </div>
+</div>

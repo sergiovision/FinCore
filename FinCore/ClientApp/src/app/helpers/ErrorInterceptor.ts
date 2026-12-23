@@ -18,7 +18,8 @@ export class ErrorInterceptor implements HttpInterceptor {
             }
             const error = err.status === 0
                 ? `Server is unreachable: no response from ${request.url}. Is the FinCore backend running?`
-                : (typeof err.error === 'string' && err.error) || err.error?.message || err.statusText;
+                : (typeof err.error === 'string' && err.error) || err.error?.message
+                  || (typeof err.error?.detail === 'string' && err.error.detail) || err.statusText;
             return throwError(error);
         }));
     }

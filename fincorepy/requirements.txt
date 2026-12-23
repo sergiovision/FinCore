@@ -1,0 +1,18 @@
+# Web framework
+fastapi>=0.124.4
+uvicorn[standard]>=0.38.0
+pydantic>=2.5.0
+
+# Core analytics (classical, ETS/ARIMA, Monte Carlo models)
+numpy>=2.0.0
+pandas>=2.3.3
+scipy>=1.15.3
+scikit-learn>=1.7.2
+statsmodels>=0.14.5
+
+# MetaTrader 5 history (Windows-only wheel; elsewhere post bars with the request)
+MetaTrader5>=5.0.5430; sys_platform == "win32"
+
+# Tests
+pytest>=7.4.0
+httpx>=0.26.0

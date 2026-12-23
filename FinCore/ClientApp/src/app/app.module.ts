@@ -57,6 +57,10 @@ import { TviewComponent } from './views/tview/tview.component';
 import { ChartComponent } from './views/chart/chart.component';
 import { DashboardComponent } from './views/dashboard/dashboard.component';
 import { CryptoComponent } from './views/crypto/crypto.component';
+import { ForecastComponent } from './views/forecast/forecast.component';
+import { OhlcChartComponent } from './views/forecast/ohlc-chart/ohlc-chart.component';
+import { ForecastPanelComponent } from './views/forecast/forecast-panel/forecast-panel.component';
+import { MethodPickerComponent } from './views/forecast/method-picker/method-picker.component';
 import { DealsService } from './services/deals.service';
 import { WebsocketService } from './services/websocket.service';
 import { PropertiesModule } from './views/tables/properties/properties.module';
@@ -112,7 +116,11 @@ import { DxLinearGaugeModule } from 'devextreme-angular';
     DocComponent,
     DGaugeComponent,
     DashboardComponent,
-    CryptoComponent
+    CryptoComponent,
+    ForecastComponent,
+    OhlcChartComponent,
+    ForecastPanelComponent,
+    MethodPickerComponent
   ],
   providers: [
     {

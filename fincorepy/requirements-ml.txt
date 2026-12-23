@@ -1,0 +1,11 @@
+# Optional ML forecasting engines. Each family shows as unavailable in /api/forecast/methods
+# until its packages are installed.
+-r requirements.txt
+statsforecast>=2.0.2
+sktime>=0.40.1
+mlforecast>=1.0.2
+lightgbm>=4.6.0
+torch>=2.3.0
+chronos-forecasting>=2.0.0
+gluonts[torch]>=0.16.2
+neuralforecast>=3.0.0

@@ -103,6 +103,7 @@ public class Startup
 
         services.AddHostedService<MessagingBackgroundService>();
         services.AddSingleton<IMessagingService, MessagingService>();
+        services.AddHostedService<FincorePyHostedService>();
     }
 
 

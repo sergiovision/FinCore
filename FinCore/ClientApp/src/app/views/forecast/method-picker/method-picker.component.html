@@ -1,0 +1,43 @@
+<div class="picker">
+  <div class="picker-head">
+    <div class="picker-title">
+      <span class="caption">Method</span>
+      <b class="current">{{ selected[0] || '—' }}</b>
+    </div>
+  </div>
+
+  <div class="picker-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Name</th>
+          <th>Description and parameters</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let m of rows; trackBy: trackMethod" tabindex="0" [class.selected]="isSelected(m)" [class.unavailable]="!m.available"
+          [attr.aria-selected]="isSelected(m)"
+          (click)="toggle(m)" (keydown.enter)="onRowKey(m, $event)" (keydown.space)="onRowKey(m, $event)">
+          <td class="col-name">
+            <div class="name-line">
+              <button type="button" class="star" [class.on]="isFavorite(m)" (click)="toggleFavorite(m, $event)"
+                [attr.aria-pressed]="isFavorite(m)"
+                [title]="isFavorite(m) ? 'Remove from favorites' : 'Add to favorites'">{{ isFavorite(m) ? '★' : '☆' }}</button>
+              <span class="name">{{ m.method }}</span>
+            </div>
+            <span *ngIf="m.category" class="family-tag">{{ familyLabel(m.category) }}</span>
+          </td>
+          <td>
+            <div *ngIf="description(m)" class="desc">{{ description(m) }}</div>
+            <div *ngIf="m.params?.length; else noParams" class="params">
+              <code *ngFor="let p of m.params" [title]="paramTitle(p)">{{ p.name }}<i *ngIf="paramDefault(p)">={{ paramDefault(p) }}</i></code>
+            </div>
+            <ng-template #noParams><div class="params none">No parameters</div></ng-template>
+            <div *ngIf="!m.available" class="requires">Requires: {{ m.requires?.join(', ') || 'additional dependencies' }}</div>
+          </td>
+        </tr>
+        <tr *ngIf="!rows.length"><td colspan="2" class="empty">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>

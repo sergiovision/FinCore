@@ -10,6 +10,11 @@ export const navItems = [
     icon: 'icon-speedometer',
   },
   {
+    name: 'Forecast',
+    url: '/forecast',
+    icon: 'icon-graph',
+  },
+  {
     name: 'Logs',
     url: '/logs',
     icon: 'fa fa-code',

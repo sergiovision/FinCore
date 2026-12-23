@@ -1,0 +1,42 @@
+// Forecast page (views/forecast). Compiled here, scoped by the component elements, instead of
+// through the components' styleUrls: with the webpack ~5.111 override, Angular 14's resource
+// loader gets no output for component styles (styleUrls and inline `styles`) and silently
+// drops them.
+app-forecast {
+  @import "../app/views/forecast/forecast.component";
+}
+
+app-forecast-panel {
+  @import "../app/views/forecast/forecast-panel/forecast-panel.component";
+}
+
+app-method-picker {
+  @import "../app/views/forecast/method-picker/method-picker.component";
+}
+
+app-ohlc-chart {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+
+  .chart-host {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+}
+
+// The status strip sits over the bottom of the chart area; keep the time axis above it.
+app-forecast .chart-area > app-ohlc-chart {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  width: auto;
+  height: auto;
+}

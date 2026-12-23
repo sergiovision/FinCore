@@ -1,0 +1,163 @@
+<div class="forecast-panel-container" [class.collapsed]="!open" [class.resizing]="resizing" [style.--fp-width]="width + 'px'">
+  <div class="splitter" role="separator" aria-orientation="vertical" tabindex="0"
+    [attr.aria-valuenow]="width" aria-label="Panel width"
+    title="Drag to resize, double-click to reset"
+    (pointerdown)="startResize($event)" (pointermove)="onResize($event)"
+    (pointerup)="endResize()" (pointercancel)="endResize()" (lostpointercapture)="endResize()"
+    (dblclick)="resetWidth()" (keydown)="onResizeKey($event)"></div>
+
+  <div class="panel-header">
+    <button type="button" class="mac-btn-close" (click)="closed.emit()" title="Close panel" aria-label="Close panel"></button>
+    <div class="panel-context">
+      <span class="ctx-title">Analysis</span>
+      <span class="ctx-symbol">{{ symbol || '—' }}</span>
+      <span class="ctx-tf">{{ timeframe }}</span>
+      <span *ngIf="anchor" class="ctx-anchor" title="Forecasts run 'From anchor' start at this bar">⚓ {{ anchorLabel }}</span>
+    </div>
+    <div class="panel-actions">
+      <button *ngIf="hasResults" type="button" class="btn btn-sm btn-secondary hdr-btn" (click)="clearAll()"
+        title="Clear results and chart overlays">Clear</button>
+    </div>
+  </div>
+
+  <div class="tab-buttons">
+    <button type="button" class="tab-btn active">
+      Price forecast
+      <i *ngIf="activeRun" class="tab-dot"></i>
+    </button>
+  </div>
+
+  <div class="panel-body">
+    <div>
+      <app-method-picker [methods]="methods" [selected]="selectedMethod ? [selectedMethod] : []"
+        (selectedChange)="selectMethod($event[0])"></app-method-picker>
+
+      <div *ngIf="selectedMeta as meta" class="param-box">
+        <div class="param-head">
+          <span>Method parameters · <b>{{ meta.method }}</b></span>
+          <button *ngIf="hasParamValues(meta.method)" type="button" class="btn btn-sm btn-secondary hdr-btn"
+            (click)="resetParams(meta.method)">Reset</button>
+        </div>
+        <div *ngIf="!editableParams(meta).length" class="span-hint pb-2">No parameters</div>
+        <div class="row-2col">
+          <div *ngFor="let p of editableParams(meta)" class="form-group" [title]="p.description || ''">
+            <label class="param-label">{{ p.name }} <span class="unit">{{ p.type }}</span></label>
+            <input #paramInput class="form-control form-control-sm"
+              [value]="paramValue(meta.method, p.name)"
+              (input)="setParam(meta.method, p.name, paramInput.value)"
+              [placeholder]="paramDefault(p) || 'auto'" />
+          </div>
+        </div>
+      </div>
+
+      <div class="row-2col">
+        <div class="form-group">
+          <label>Horizon <span class="unit">bars</span></label>
+          <input type="number" class="form-control form-control-sm" [(ngModel)]="horizon" min="1" />
+          <div class="preset-row">
+            <button *ngFor="let h of horizonPresets" type="button" class="preset" [class.active]="horizon === h"
+              (click)="horizon = h">{{ h }}</button>
+            <span *ngIf="horizonSpan(horizon) as span" class="span-hint">≈ {{ span }}</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Target</label>
+          <select class="form-control form-control-sm" [(ngModel)]="target">
+            <option value="price">Price</option>
+            <option value="return" [disabled]="!supportsReturn">Return</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Confidence interval</label>
+          <select class="form-control form-control-sm" [(ngModel)]="ciAlpha">
+            <option [ngValue]="0.5">50%</option>
+            <option [ngValue]="0.2">80%</option>
+            <option [ngValue]="0.1">90%</option>
+            <option [ngValue]="0.05">95%</option>
+            <option [ngValue]="0.01">99%</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Lookback <span class="unit">bars</span></label>
+          <input type="number" class="form-control form-control-sm" [(ngModel)]="lookback" placeholder="auto" min="50" />
+        </div>
+      </div>
+
+      <div *ngIf="forecastError" class="alert alert-danger">{{ forecastError }}</div>
+
+      <div class="action-row">
+        <button type="button" class="btn btn-sm btn-primary flex-btn"
+          (click)="runForecast('full')"
+          [disabled]="!symbol || !selectedMeta?.available || isForecastLoading">
+          <span *ngIf="isForecastLoading" class="btn-spinner"></span>
+          {{ isForecastLoading ? 'Running…' : 'Forecast' }}
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary flex-btn"
+          (click)="runForecast('partial')"
+          [disabled]="!symbol || !selectedMeta?.available || !anchor || isForecastLoading"
+          [title]="anchor ? 'Forecast from the anchor bar (' + anchorLabel + ')' : 'Set an anchor on the chart first'">
+          From anchor
+        </button>
+      </div>
+
+      <div *ngIf="activeRun as run" class="results-box">
+        <div class="results-title">
+          <span>Forecast · {{ run.method }}<ng-container *ngIf="run.fromAnchor"> ⚓</ng-container></span>
+          <span class="dir" [class.up]="run.changePct > 0" [class.down]="run.changePct < 0">
+            {{ run.changePct > 0 ? '▲' : run.changePct < 0 ? '▼' : '■' }}
+            {{ run.changePct > 0 ? '+' : '' }}{{ run.changePct | number:'1.2-2' }}%
+          </span>
+        </div>
+        <div class="kv-grid">
+          <span>Horizon</span><b>{{ run.points }} {{ run.points === 1 ? 'bar' : 'bars' }}</b>
+          <ng-container *ngIf="run.ref !== null">
+            <span>Start price</span><b>{{ run.ref | number:priceFormat }}</b>
+          </ng-container>
+          <span>End</span><b>{{ run.end | number:priceFormat }}</b>
+          <span>Range</span><b>{{ run.min | number:priceFormat }} – {{ run.max | number:priceFormat }}</b>
+          <ng-container *ngIf="run.lower !== null && run.upper !== null">
+            <span>Interval at end</span><b>{{ run.lower | number:priceFormat }} – {{ run.upper | number:priceFormat }}</b>
+          </ng-container>
+          <ng-container *ngIf="run.ciWidthPct !== null">
+            <span>CI width</span><b>±{{ run.ciWidthPct / 2 | number:'1.2-2' }}%</b>
+          </ng-container>
+          <ng-container *ngIf="run.rewardRisk !== null">
+            <span title="Expected move divided by the distance to the adverse edge of the interval">Reward / risk</span>
+            <b [class.text-success]="run.rewardRisk >= 1">{{ run.rewardRisk | number:'1.2-2' }}</b>
+          </ng-container>
+          <ng-container *ngIf="run.payload.bars_used">
+            <span>Bars used</span><b>{{ run.payload.bars_used }}</b>
+          </ng-container>
+        </div>
+      </div>
+
+      <div *ngIf="runs.length > 1" class="results-box">
+        <div class="results-title">
+          <span>Compare runs</span>
+          <span class="dir"><span class="up">▲ {{ runsUp }}</span> <span class="down">▼ {{ runsDown }}</span></span>
+        </div>
+        <table class="bt-table clickable">
+          <thead>
+            <tr>
+              <th class="text-left">Method</th>
+              <th class="text-right">bars</th>
+              <th class="text-right">End</th>
+              <th class="text-right">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of runs" tabindex="0" [class.active]="r === activeRun" title="Show on chart"
+              (click)="showRun(r)" (keydown.enter)="showRun(r)">
+              <td>{{ r.method }}<ng-container *ngIf="r.fromAnchor"> ⚓</ng-container></td>
+              <td class="text-right mono-value">{{ r.points }}</td>
+              <td class="text-right mono-value">{{ r.end | number:priceFormat }}</td>
+              <td class="text-right mono-value" [class.text-success]="r.changePct > 0" [class.text-danger]="r.changePct < 0">
+                {{ r.changePct > 0 ? '+' : '' }}{{ r.changePct | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

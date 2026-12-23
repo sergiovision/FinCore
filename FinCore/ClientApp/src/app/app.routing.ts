@@ -12,6 +12,7 @@ import { RegisterComponent } from './views/register/register.component';
 import { AuthGuard } from './guards/AuthGuard';
 import { DashboardComponent } from './views/dashboard/dashboard.component';
 import { CryptoComponent } from './views/crypto/crypto.component';
+import { ForecastComponent } from './views/forecast/forecast.component';
 import { DocComponent } from './views/doc/doc.component';
 
 export const routes: Routes = [
@@ -71,6 +72,12 @@ export const routes: Routes = [
         path: 'crypto',
         canActivate: [AuthGuard],
         component: CryptoComponent
+      },
+      {
+        path: 'forecast',
+        canActivate: [AuthGuard],
+        component: ForecastComponent,
+        data: { title: 'Forecast' }
       },
       {
         path: 'logs',
