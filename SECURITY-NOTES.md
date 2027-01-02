@@ -100,7 +100,7 @@ package-install code path (`ng add`/`ng update`), not `ng build`/`ng serve`.
 
 ## Backend (.NET)
 
-Backend target is **net10.0** (all Microsoft.AspNetCore.* / Microsoft.Extensions.* / Microsoft.Data.Sqlite packages 10.0.15).
+Backend target is **net11.0** (all Microsoft.AspNetCore.* / Microsoft.Extensions.* / Microsoft.Data.Sqlite packages 11.0.1).
 
 `dotnet list FinCore.sln package --vulnerable --include-transitive --source https://api.nuget.org/v3/index.json`
 → **no vulnerable packages** in FinCore, BusinessLogic, BusinessObjects and UnitTests (2026-10-15, re-checked 2026-12-03).

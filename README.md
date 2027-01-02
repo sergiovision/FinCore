@@ -24,14 +24,14 @@ Same idea, same self-hosted model (your data stays on your server), rebuilt with
 <p id="doc_about">
 </p>
   Version 0.9.21, maintenance refresh 2026-10 (library updates and security fixes, see [RELEASE-NOTES.md](RELEASE-NOTES.md) and [SECURITY-NOTES.md](SECURITY-NOTES.md)).
-  FinCore is a cool and free cross-platform personal finances manager written in .NET 10 with Angular 14 frontend. <br>
+  FinCore is a cool and free cross-platform personal finances manager written in .NET 11 with Angular 14 frontend. <br>
 
 
 ## What this project demonstrates
 
 A complete, self-hosted trading and personal-finance back office, built from my experience as a developer and team lead at banks and FOREX brokers and working with individual traders:
 
-- **ASP.NET Core (.NET 10) + Angular SPA**: Web API controllers with JWT auth, the Angular client is served by the same host (Windows Service, console app or Docker).
+- **ASP.NET Core (.NET 11) + Angular SPA**: Web API controllers with JWT auth, the Angular client is served by the same host (Windows Service, console app or Docker).
 - **Real-time over WebSockets**: a NetCoreServer-based WebSocket server (`ws`/`wss`, port `2021`) pushes positions, quotes and logs to the dashboard without polling.
 - **Background jobs with Quartz.NET**: exchange rates, terminal sync and terminal monitoring jobs scheduled by cron expressions stored in the DB, and controlled from the UI.
 - **Persistence with NHibernate / FluentNHibernate**: one domain model over SQLite (default) or MySQL, Autofac for dependency injection.
@@ -42,7 +42,7 @@ A complete, self-hosted trading and personal-finance back office, built from my 
  Browser (Angular 14 SPA)
    │  HTTPS / REST (2020)        ▲ WebSocket push (2021)
    ▼                             │
- ┌──────────────────────── FinCore server (ASP.NET Core, .NET 10) ───────────────────────┐
+ ┌──────────────────────── FinCore server (ASP.NET Core, .NET 11) ───────────────────────┐
  │  Web API controllers ── BusinessLogic ── NHibernate ──► SQLite / MySQL                │
  │  Quartz.NET jobs     ── Messaging (WebSocket + TCP servers) ── KuCoin API client      │
  └───────────────────────────────────────────────────────────────────────────────────────┘
@@ -79,7 +79,7 @@ Program fits for anybody. <br>
 ## Requirements
 
 - Node.js 24 (see `FinCore/ClientApp/.nvmrc`; same as the Docker build stage. The security overrides for `tar` 8, `serialize-javascript` 7.1 and `sass` 1.108 need Node >= 22; Angular CLI 14 only warns about the unsupported Node version)
-- .NET 10 SDK (pinned in `global.json`)
+- .NET 11 SDK (pinned in `global.json`)
 - Docker (optional, for the quick start below)
 - Optional: Metatrader 5 terminal, MySQL Server 5+, .NET Framework 4.8 (for the dlls used inside Metatrader 5)
 
@@ -87,7 +87,7 @@ Program fits for anybody. <br>
 
 | Component | Version |
 |---|---|
-| .NET (FinCore, BusinessLogic, BusinessObjects) | net10.0, ASP.NET Core / Microsoft.Extensions / Microsoft.Data.Sqlite 10.0.15 |
+| .NET (FinCore, BusinessLogic, BusinessObjects) | net11.0, ASP.NET Core / Microsoft.Extensions / Microsoft.Data.Sqlite 11.0.1 |
 | NHibernate / FluentNHibernate | 5.7.0 / 3.5.0 |
 | log4net | 3.5.0 |
 | Autofac / Quartz / MySql.Data | 8.4.0 / 3.22.6 / 8.4.0 |
